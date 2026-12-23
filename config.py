@@ -3,6 +3,8 @@ import os
 
 load_dotenv()
 
+VERSION = "1"
+
 WOM_API_KEY = os.getenv("WOM_API_KEY")
 
 DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK")
