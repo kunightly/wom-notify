@@ -15,7 +15,7 @@ echo "[2/5] Activating virtual environment..."
 source venv/bin/activate
 
 echo "[3/5] Installing/updating dependencies..."
-pip install -r requirements.txt
+pip install --quiet -r requirements.txt
 
 echo "[4/5] Running Wise Old Man notifier..."
 python main.py
