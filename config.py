@@ -3,7 +3,7 @@ import os
 
 load_dotenv()
 
-VERSION = "1.4"
+VERSION = "1.5"
 
 WOM_API_KEY = os.getenv("WOM_API_KEY")
 
