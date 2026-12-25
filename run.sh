@@ -17,7 +17,7 @@ source venv/bin/activate
 echo "[3/5] Installing/updating dependencies..."
 pip install --quiet -r requirements.txt
 
-echo "[4/5] Running Wise Old Man notifier..."
+echo "[4/5] Running Wise Old Man notifier + TPB check..."
 python main.py
 
 echo "[5/5] Finished."
