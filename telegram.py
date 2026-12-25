@@ -2,9 +2,12 @@ import subprocess
 from config import VERSION
 
 
-def send_gmt_message(message):
-    """Send a Telegram message."""
-    full_message = f"⏰ 00:00 GMT | wom-notify v{VERSION}\n{message}\n"
+def send_gmt_message(message, header=False):
+    """Send a Telegram message. header=True prepends the GMT/version line."""
+    if header:
+        full_message = f"⏰ 00:00 GMT | wom-notify v{VERSION}\n{message}"
+    else:
+        full_message = message
     try:
         subprocess.run(
             ["/usr/local/bin/hermes", "send", "--to", "telegram", full_message],
