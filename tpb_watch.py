@@ -1,20 +1,21 @@
 import json
 import os
+import re
 import requests
 from telegram import send_gmt_message
 
-URL = "https://apibay.org/q.php?q=top100:207"
-STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_state.json")
+URL = "https://apibay.org/precompiled/data_top100_207.json"
+STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10_state.json")
 HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
-MARK_NEW = True   # put 🆕 in front of titles that weren't on yesterday's list
-TOP_N = 15        # how many titles to track and show
-CHUNK = 3500      # max characters per Telegram message
+TOP_N = 10
+CHUNK = 3500
 
 
-def fetch_names():
-    r = requests.get(URL, headers=HEADERS, timeout=30)
-    r.raise_for_status()
-    return [item["name"] for item in r.json() if item.get("id") != "0"][:TOP_N]
+def normalize_title(name):
+    """Best-effort: strip year + release tags, keep the movie title words."""
+    title = re.split(r'[\.\s](19|20)\d{2}[\.\s]', name)[0]
+    title = title.replace('.', ' ').replace('_', ' ').strip()
+    return title or name
 
 
 def load_previous():
@@ -43,36 +44,37 @@ def send_chunks(lines):
 
 def check_tpb():
     try:
-        current = fetch_names()
+        r = requests.get(URL, headers=HEADERS, timeout=30)
+        r.raise_for_status()
+        data = r.json()[:TOP_N]
     except Exception as e:
         print(f"TPB check failed: {e}")
         return
 
-    if not current:
+    if not data:
         print("TPB returned an empty list, skipping.")
         return
 
+    current_names = [t["name"] for t in data]
     previous = load_previous()
-    save_current(current)
+    save_current(current_names)
 
     if previous is None:
         print("TPB baseline saved. No notification on first run.")
         return
 
-    if current == previous:
-        print("TPB: no changes.")
-        return
+    prev_rank = {n: i for i, n in enumerate(previous)}
 
-    prev_set = set(previous)
-    lines = ["🎬 Top 15 changed since yesterday:", ""]
-    for name in current:
-        if MARK_NEW and name not in prev_set:
-            lines.append(f"🆕 {name}")
+    lines = ["🎬 Top 10 HD Movies", ""]
+    for i, t in enumerate(data, 1):
+        title = normalize_title(t["name"])
+        magnet = f"magnet:?xt=urn:btih:{t['info_hash']}&dn={t['name']}"
+        if t["name"] not in prev_rank:
+            mark = "🆕 "
+        elif prev_rank[t["name"]] != i - 1:
+            mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
         else:
-            lines.append(name)
+            mark = ""
+        lines.append(f"{i}. {mark}{title} ({t['seeders']}🟢)\n   {magnet}")
 
     send_chunks(lines)
-
-
-if __name__ == "__main__":
-    check_tpb()
