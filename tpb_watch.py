@@ -13,7 +13,7 @@ STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10
 MAGNET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_magnets.txt")
 HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
 TOP_N = 10
-CHUNK = 3500
+CHUNK = 100000
 
 
 def normalize_title(name):
