@@ -75,6 +75,6 @@ def check_tpb():
             mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
         else:
             mark = ""
-        lines.append(f'{i}. {mark}{title}\n<a href="{magnet}">📥 Magnet</a>\n')
+        lines.append(f"{i}. {mark}{title}\n{magnet}\n")
 
     send_chunks(lines)
