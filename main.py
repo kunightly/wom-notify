@@ -7,15 +7,18 @@ from tpb_watch import get_movies_message
 
 
 def main():
-    # 1. Fast block: TPB + YIFY (one combined message, sent as soon as ready)
+    # Message 1: header only
+    send_gmt_message("", header=True)
+
+    # Message 2: TPB + YIFY
     try:
         msg = get_movies_message()
         if msg:
-            send_gmt_message(msg)
+            send_gmt_message(msg, header=False)
     except Exception as e:
         print(f"Movies check failed: {e}")
 
-    # 2. OSRS block (second message, only if different content)
+    # Message 3: OSRS
     print("Updating players...")
     update_all(PLAYERS)
 
@@ -34,7 +37,7 @@ def main():
 
     if not active_players:
         print("No activity for any tracked player. Skipping Discord notification.")
-        send_gmt_message("No activity to report.")
+        send_gmt_message("OSRS Activity:\n\nNo activity to report.", header=False)
         print("Done.")
         return
 
@@ -47,7 +50,7 @@ def main():
     else:
         telegram_message = f"Activity from {' and '.join(active_players)}."
 
-    send_gmt_message(telegram_message)
+    send_gmt_message(f"OSRS Activity:\n\n{telegram_message}", header=False)
     print("Done.")
 
 
