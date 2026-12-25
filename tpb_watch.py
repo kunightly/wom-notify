@@ -6,6 +6,7 @@ from telegram import send_gmt_message
 
 URL = "https://apibay.org/precompiled/data_top100_207.json"
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10_state.json")
+MAGNET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_magnets.txt")
 HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
 TOP_N = 10
 CHUNK = 3500
@@ -66,9 +67,11 @@ def check_tpb():
     prev_rank = {n: i for i, n in enumerate(previous)}
 
     lines = ["🎬 Top 10 HD Movies", ""]
+    magnet_lines = []
     for i, t in enumerate(data, 1):
         title = normalize_title(t["name"])
         magnet = f"magnet:?xt=urn:btih:{t['info_hash']}"
+        magnet_lines.append(f"{i}: {magnet}")
         if t["name"] not in prev_rank:
             mark = "🆕 "
         elif prev_rank[t["name"]] != i - 1:
@@ -76,5 +79,8 @@ def check_tpb():
         else:
             mark = ""
         lines.append(f"{i}. {mark}{title}\n{magnet}\n")
+
+    with open(MAGNET_FILE, "w") as f:
+        f.write("\n".join(magnet_lines))
 
     send_chunks(lines)
