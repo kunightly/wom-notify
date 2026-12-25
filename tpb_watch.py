@@ -12,10 +12,10 @@ CHUNK = 3500
 
 
 def normalize_title(name):
-    """Best-effort: strip year + release tags, keep the movie title words."""
-    title = re.split(r'[\.\s](19|20)\d{2}[\.\s]', name)[0]
-    title = title.replace('.', ' ').replace('_', ' ').strip()
-    return title or name
+    """Strip year + release tags, keep only the movie title."""
+    m = re.search(r'(?:^|\s|[._])(19|20)\d{2}(?:$|[\s._\[])', name)
+    title = name[:m.start()] if m else name
+    return re.sub(r'[\s._]+', ' ', title).strip(' ._-') or name
 
 
 def load_previous():
@@ -68,13 +68,13 @@ def check_tpb():
     lines = ["🎬 Top 10 HD Movies", ""]
     for i, t in enumerate(data, 1):
         title = normalize_title(t["name"])
-        magnet = f"magnet:?xt=urn:btih:{t['info_hash']}&dn={t['name']}"
+        magnet = f"magnet:?xt=urn:btih:{t['info_hash']}"
         if t["name"] not in prev_rank:
             mark = "🆕 "
         elif prev_rank[t["name"]] != i - 1:
             mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
         else:
             mark = ""
-        lines.append(f"{i}. {mark}{title} ({t['seeders']}🟢)\n   {magnet}")
+        lines.append(f"{i}. {mark}{title}\n{magnet}")
 
     send_chunks(lines)
