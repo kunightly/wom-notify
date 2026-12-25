@@ -13,7 +13,7 @@ CHUNK = 3500
 
 def normalize_title(name):
     """Strip year + release tags, keep only the movie title."""
-    m = re.search(r'(?:^|\s|[._])(19|20)\d{2}(?:$|[\s._\[])', name)
+    m = re.search(r'[\(\[\s._](19|20)\d{2}[\)\]\s._\[]', name)
     title = name[:m.start()] if m else name
     return re.sub(r'[\s._]+', ' ', title).strip(' ._-') or name
 
@@ -75,6 +75,6 @@ def check_tpb():
             mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
         else:
             mark = ""
-        lines.append(f"{i}. {mark}{title}\n{magnet}")
+        lines.append(f"{i}. {mark}{title}\n{magnet}\n")
 
     send_chunks(lines)
