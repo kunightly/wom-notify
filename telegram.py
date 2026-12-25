@@ -4,7 +4,7 @@ from config import VERSION
 
 def send_gmt_message(message):
     """Send a Telegram message."""
-    full_message = f"⏰ 00:00 GMT\nwom-notify v{VERSION}\n{message}"
+    full_message = f"⏰ 00:00 GMT | wom-notify v{VERSION}\n{message}"
     try:
         subprocess.run(
             ["/usr/local/bin/hermes", "send", "--to", "telegram", full_message],
