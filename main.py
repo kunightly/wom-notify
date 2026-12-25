@@ -3,7 +3,7 @@ from wom import update_all, get_daily_gains
 from formatter import build_embed, has_activity
 from discord_webhook import send_embed
 from telegram import send_gmt_message
-from tpb_watch import check_tpb
+from tpb_watch import check_tpb, check_yify
 
 
 def main():
@@ -11,6 +11,11 @@ def main():
         check_tpb()
     except Exception as e:
         print(f"TPB check failed: {e}")
+
+    try:
+        check_yify()
+    except Exception as e:
+        print(f"YIFY check failed: {e}")
 
     print("Updating players...")
     update_all(PLAYERS)
