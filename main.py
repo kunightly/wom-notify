@@ -8,17 +8,22 @@ from tpb_watch import get_movies_message
 
 def main():
     # Message 1: header only
+    print("Sending version header...")
     send_gmt_message("", header=True)
 
     # Message 2: TPB + YIFY
+    print("Sending movie list...")
     try:
         msg = get_movies_message()
         if msg:
             send_gmt_message(msg, header=False)
+        else:
+            print("No movie list to send.")
     except Exception as e:
         print(f"Movies check failed: {e}")
 
     # Message 3: OSRS
+    print("Sending OSRS activity...")
     print("Updating players...")
     update_all(PLAYERS)
 
