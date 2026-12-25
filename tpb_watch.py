@@ -2,7 +2,6 @@ import json
 import os
 import re
 import requests
-from telegram import send_gmt_message
 
 URL = "https://apibay.org/precompiled/data_top100_207.json"
 YTS_APIS = (
@@ -54,8 +53,10 @@ def fetch_yify():
     return []
 
 
-def check_tpb():
-    # ---- TPB ----
+def get_movies_message():
+    """Return one combined TPB + YIFY message, or None if nothing to send."""
+    lines = []
+
     try:
         r = requests.get(URL, headers=HEADERS, timeout=30)
         r.raise_for_status()
@@ -64,7 +65,6 @@ def check_tpb():
         print(f"TPB check failed: {e}")
         data = []
 
-    lines = []
     if data:
         current_names = [t["name"] for t in data]
         previous = load_previous()
@@ -90,7 +90,6 @@ def check_tpb():
             with open(MAGNET_FILE, "w") as f:
                 f.write("\n".join(magnet_lines))
 
-    # ---- YIFY ----
     yify = fetch_yify()
     if yify:
         if lines:
@@ -99,10 +98,4 @@ def check_tpb():
         lines.append("")
         lines.extend(yify)
 
-    if lines:
-        send_gmt_message("\n".join(lines).strip())
-
-
-def check_yify():
-    # kept for main.py compatibility; actual work done in check_tpb
-    pass
+    return "\n".join(lines).strip() if lines else None
