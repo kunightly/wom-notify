@@ -1,80 +1,21 @@
-import json
-import os
-import re
-import requests
-from telegram import send_gmt_message
-
-URL = "https://apibay.org/precompiled/data_top100_207.json"
-STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10_state.json")
-HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
-TOP_N = 10
-CHUNK = 3500
+import subprocess
+from config import VERSION
 
 
-def normalize_title(name):
-    """Strip year + release tags, keep only the movie title."""
-    m = re.search(r'[\(\[\s._](19|20)\d{2}[\)\]\s._\[]', name)
-    title = name[:m.start()] if m else name
-    return re.sub(r'[\s._]+', ' ', title).strip(' ._-') or name
-
-
-def load_previous():
+def send_gmt_message(message):
+    """Send a Telegram message."""
+    full_message = f"⏰ 00:00 GMT · wom-notify v{VERSION}\n{message}"
     try:
-        with open(STATE_FILE) as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return None
-
-
-def save_current(names):
-    with open(STATE_FILE, "w") as f:
-        json.dump(names, f)
-
-
-def send_chunks(lines):
-    chunk = ""
-    for line in lines:
-        if chunk and len(chunk) + len(line) + 1 > CHUNK:
-            send_gmt_message(chunk.strip())
-            chunk = ""
-        chunk += line + "\n"
-    if chunk.strip():
-        send_gmt_message(chunk.strip())
-
-
-def check_tpb():
-    try:
-        r = requests.get(URL, headers=HEADERS, timeout=30)
-        r.raise_for_status()
-        data = r.json()[:TOP_N]
-    except Exception as e:
-        print(f"TPB check failed: {e}")
-        return
-
-    if not data:
-        print("TPB returned an empty list, skipping.")
-        return
-
-    current_names = [t["name"] for t in data]
-    previous = load_previous()
-    save_current(current_names)
-
-    if previous is None:
-        print("TPB baseline saved. No notification on first run.")
-        return
-
-    prev_rank = {n: i for i, n in enumerate(previous)}
-
-    lines = ["🎬 Top 10 HD Movies", ""]
-    for i, t in enumerate(data, 1):
-        title = normalize_title(t["name"])
-        magnet = f"magnet:?xt=urn:btih:{t['info_hash']}"
-        if t["name"] not in prev_rank:
-            mark = "🆕 "
-        elif prev_rank[t["name"]] != i - 1:
-            mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
-        else:
-            mark = ""
-        lines.append(f"{i}. {mark}{title}\n{magnet}\n")
-
-    send_chunks(lines)
+        subprocess.run(
+            ["/usr/local/bin/hermes", "send", "--to", "telegram", full_message],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        print("Telegram message sent.")
+    except subprocess.CalledProcessError as e:
+        print("Failed to send Telegram message.")
+        print(e.stderr)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"Failed to send Telegram message: {e}")
