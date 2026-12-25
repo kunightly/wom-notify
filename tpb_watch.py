@@ -13,11 +13,9 @@ STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10
 MAGNET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_magnets.txt")
 HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
 TOP_N = 10
-CHUNK = 100000
 
 
 def normalize_title(name):
-    """Strip year + release tags, keep only the movie title."""
     m = re.search(r'[\(\[\s._](19|20)\d{2}[\)\]\s._\[]', name)
     title = name[:m.start()] if m else name
     return re.sub(r'[\s._]+', ' ', title).strip(' ._-') or name
@@ -36,63 +34,7 @@ def save_current(names):
         json.dump(names, f)
 
 
-def send_chunks(lines):
-    chunk = ""
-    for line in lines:
-        if chunk and len(chunk) + len(line) + 1 > CHUNK:
-            send_gmt_message(chunk.strip())
-            chunk = ""
-        chunk += line + "\n"
-    if chunk.strip():
-        send_gmt_message(chunk.strip())
-
-
-def check_tpb():
-    try:
-        r = requests.get(URL, headers=HEADERS, timeout=30)
-        r.raise_for_status()
-        data = r.json()[:TOP_N]
-    except Exception as e:
-        print(f"TPB check failed: {e}")
-        return
-
-    if not data:
-        print("TPB returned an empty list, skipping.")
-        return
-
-    current_names = [t["name"] for t in data]
-    previous = load_previous()
-    save_current(current_names)
-
-    if previous is None:
-        print("TPB baseline saved. No notification on first run.")
-        return
-
-    prev_rank = {n: i for i, n in enumerate(previous)}
-
-    lines = ["🎬 Top 10 HD Movies", ""]
-    magnet_lines = []
-    for i, t in enumerate(data, 1):
-        title = normalize_title(t["name"])
-        magnet = f"magnet:?xt=urn:btih:{t['info_hash']}"
-        magnet_lines.append(f"{i}: {magnet}")
-        if t["name"] not in prev_rank:
-            mark = "🆕 "
-        elif prev_rank[t["name"]] != i - 1:
-            mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
-        else:
-            mark = ""
-        lines.append(f"{i}. {mark}{title}")
-
-    with open(MAGNET_FILE, "w") as f:
-        f.write("\n".join(magnet_lines))
-
-    send_chunks(lines)
-
-
-def check_yify():
-    """Fetch YTS featured/latest movies and send a simple list."""
-    movies = []
+def fetch_yify():
     for api_url in YTS_APIS:
         try:
             r = requests.get(
@@ -106,17 +48,61 @@ def check_yify():
             if payload.get("status") == "ok":
                 movies = payload.get("data", {}).get("movies", [])
                 if movies:
-                    break
+                    return [m.get("title", "Unknown") for m in movies[:4]]
         except Exception as e:
             print(f"YIFY check failed on {api_url}: {e}")
-            continue
+    return []
 
-    if not movies:
-        print("YIFY returned no movies, skipping.")
-        return
 
-    lines = ["🎬 Yify Featured", ""]
-    for m in movies[:4]:
-        lines.append(m.get("title", "Unknown"))
+def check_tpb():
+    # ---- TPB ----
+    try:
+        r = requests.get(URL, headers=HEADERS, timeout=30)
+        r.raise_for_status()
+        data = r.json()[:TOP_N]
+    except Exception as e:
+        print(f"TPB check failed: {e}")
+        data = []
 
-    send_chunks(lines)
+    lines = []
+    if data:
+        current_names = [t["name"] for t in data]
+        previous = load_previous()
+        save_current(current_names)
+
+        if previous is None:
+            print("TPB baseline saved. No notification on first run.")
+        else:
+            prev_rank = {n: i for i, n in enumerate(previous)}
+            lines.append("🎬 Top 10 HD Movies")
+            lines.append("")
+            magnet_lines = []
+            for i, t in enumerate(data, 1):
+                title = normalize_title(t["name"])
+                magnet_lines.append(f"{i}: magnet:?xt=urn:btih:{t['info_hash']}")
+                if t["name"] not in prev_rank:
+                    mark = "🆕 "
+                elif prev_rank[t["name"]] != i - 1:
+                    mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
+                else:
+                    mark = ""
+                lines.append(f"{i}. {mark}{title}")
+            with open(MAGNET_FILE, "w") as f:
+                f.write("\n".join(magnet_lines))
+
+    # ---- YIFY ----
+    yify = fetch_yify()
+    if yify:
+        if lines:
+            lines.append("")
+        lines.append("🎬 Yify Featured")
+        lines.append("")
+        lines.extend(yify)
+
+    if lines:
+        send_gmt_message("\n".join(lines).strip())
+
+
+def check_yify():
+    # kept for main.py compatibility; actual work done in check_tpb
+    pass
