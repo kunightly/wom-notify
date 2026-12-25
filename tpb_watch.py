@@ -5,6 +5,10 @@ import requests
 from telegram import send_gmt_message
 
 URL = "https://apibay.org/precompiled/data_top100_207.json"
+YTS_APIS = (
+    "https://movies-api.accel.li/api/v2/list_movies.json",
+    "https://yts.gg/api/v2/list_movies.json",
+)
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_top10_state.json")
 MAGNET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tpb_magnets.txt")
 HEADERS = {"User-Agent": "Knightly-WOM-Notify/1.0"}
@@ -82,5 +86,37 @@ def check_tpb():
 
     with open(MAGNET_FILE, "w") as f:
         f.write("\n".join(magnet_lines))
+
+    send_chunks(lines)
+
+
+def check_yify():
+    """Fetch YTS featured/latest movies and send a simple list."""
+    movies = []
+    for api_url in YTS_APIS:
+        try:
+            r = requests.get(
+                api_url,
+                params={"limit": 4, "sort_by": "date_added", "order_by": "desc"},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=30,
+            )
+            r.raise_for_status()
+            payload = r.json()
+            if payload.get("status") == "ok":
+                movies = payload.get("data", {}).get("movies", [])
+                if movies:
+                    break
+        except Exception as e:
+            print(f"YIFY check failed on {api_url}: {e}")
+            continue
+
+    if not movies:
+        print("YIFY returned no movies, skipping.")
+        return
+
+    lines = ["🎬 Yify Featured", ""]
+    for m in movies[:4]:
+        lines.append(m.get("title", "Unknown"))
 
     send_chunks(lines)
