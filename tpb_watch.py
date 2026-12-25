@@ -78,7 +78,7 @@ def check_tpb():
             mark = "🔼 " if prev_rank[t["name"]] > i - 1 else "🔽 "
         else:
             mark = ""
-        lines.append(f"{i}. {mark}{title}\n{magnet}\n")
+        lines.append(f"{i}. {mark}{title}")
 
     with open(MAGNET_FILE, "w") as f:
         f.write("\n".join(magnet_lines))
