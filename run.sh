@@ -9,7 +9,7 @@ cd "$PROJECT_DIR"
 echo "===== $(date) ====="
 
 echo "[1/5] Pulling latest code..."
-git pull origin main
+git pull origin main || echo "WARNING: git pull failed, continuing with local code"
 
 echo "[2/5] Activating virtual environment..."
 source venv/bin/activate
